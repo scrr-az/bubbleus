@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "613407968395",
+    "project_id": "bubbleus-1bb3e",
+    "storage_bucket": "bubbleus-1bb3e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:613407968395:android:0a25d7f59e8760a48d988e",
+        "android_client_info": {
+          "package_name": "com.example.bubbleus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAb8sQi6LSBjjfXQQweV3QCdlxw3nWJek8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
