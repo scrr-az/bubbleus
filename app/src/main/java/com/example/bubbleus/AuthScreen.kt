@@ -222,7 +222,8 @@ fun AuthScreen(controller: AuthController) {
                         occupation = occupation,
                         company = company,
                         linkedinUrl = linkedinUrl,
-                        selectedInterests = selectedInterests.toList()
+                        selectedInterests = selectedInterests.toList(),
+                        currentBubbleId = ""
                     )
 
                 } else {

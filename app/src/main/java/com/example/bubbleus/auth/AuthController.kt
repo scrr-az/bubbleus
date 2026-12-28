@@ -120,7 +120,8 @@ class AuthController {
         occupation: String,
         company: String,
         linkedinUrl: String,
-        selectedInterests: List<String>
+        selectedInterests: List<String>,
+        currentBubbleId: String
     ) {
 
         if (name.isBlank() ||
@@ -177,7 +178,8 @@ class AuthController {
                 "linkedinUrl" to linkedinUrl.trim(),
                 "interestIds" to selectedInterests,
                 "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp()
+                "updatedAt" to FieldValue.serverTimestamp(),
+                "currentBubbleId" to currentBubbleId.trim()
             )
 
             db.collection("users")
