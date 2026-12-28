@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Alignment
 
 import com.example.bubbleus.auth.AuthController
-import com.example.bubbleus.data.Interest
+import com.example.bubbleus.ui.screen.AuthScreen
+import com.example.bubbleus.ui.screen.HomeScreen
+import com.example.bubbleus.ui.viewmodel.BubbleViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -49,7 +49,7 @@ fun App() {
     if (user != null) {
 
         HomeScreen(
-            email = user.email ?: "",
+            BubbleViewModel(),
             onLogout = {
                 controller.logout()
             }

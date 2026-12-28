@@ -1,4 +1,4 @@
-package com.example.bubbleus
+package com.example.bubbleus.ui.screen
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.bubbleus.auth.AuthController
 
-import com.example.bubbleus.components.InterestOption
+import com.example.bubbleus.ui.component.InterestOption
 
 @Composable
 fun AuthScreen(controller: AuthController) {
@@ -222,8 +222,7 @@ fun AuthScreen(controller: AuthController) {
                         occupation = occupation,
                         company = company,
                         linkedinUrl = linkedinUrl,
-                        selectedInterests = selectedInterests.toList(),
-                        currentBubbleId = ""
+                        selectedInterests = selectedInterests.toList()
                     )
 
                 } else {

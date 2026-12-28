@@ -5,9 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-import com.example.bubbleus.data.Interest
+import com.example.bubbleus.data.model.Interest
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -120,8 +119,7 @@ class AuthController {
         occupation: String,
         company: String,
         linkedinUrl: String,
-        selectedInterests: List<String>,
-        currentBubbleId: String
+        selectedInterests: List<String>
     ) {
 
         if (name.isBlank() ||
@@ -179,7 +177,7 @@ class AuthController {
                 "interestIds" to selectedInterests,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp(),
-                "currentBubbleId" to currentBubbleId.trim()
+                "currentBubbleId" to null
             )
 
             db.collection("users")
