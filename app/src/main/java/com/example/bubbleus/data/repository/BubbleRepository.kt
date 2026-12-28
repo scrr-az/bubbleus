@@ -32,7 +32,7 @@ class BubbleRepository(
 
             Bubble(
                 id = doc.id,
-                name = doc.getString("name") ?: "New Bubble",
+                name = doc.getString("name") ?: "Be the first one to join this bubble!",
                 activeAt = doc.getTimestamp("activeAt"),
                 members = doc.get("members") as? List<String>
                     ?: emptyList()
@@ -54,7 +54,7 @@ class BubbleRepository(
 
                     Bubble(
                         id = doc.id,
-                        name = doc.getString("name") ?: "New Bubble",
+                        name = doc.getString("name") ?: "Be the first one to join this bubble!",
                         activeAt = doc.getTimestamp("activeAt"),
                         members = doc.get("members") as? List<String>
                             ?: emptyList()
@@ -103,7 +103,7 @@ class BubbleRepository(
             .eachCount()
 
         if (counts.isEmpty()) {
-            return "New Bubble"
+            return "Be the first one to join this bubble!"
         }
 
         val winningInterestId = counts.entries
@@ -116,7 +116,7 @@ class BubbleRepository(
             .first()
             .key
 
-        return interestNames[winningInterestId] ?: "New Bubble"
+        return interestNames[winningInterestId] ?: "Be the first one to join this bubble!"
     }
 
     private fun getThemeData(

@@ -24,40 +24,10 @@ class MainActivity : ComponentActivity() {
                 Surface(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    App()
+                    AppNavigation()
                 }
             }
         }
-    }
-}
-
-@Composable
-fun App() {
-
-    val controller = remember {
-        AuthController()
-    }
-
-    DisposableEffect(controller) {
-        onDispose {
-            controller.dispose()
-        }
-    }
-
-    val user = controller.currentUser
-
-    if (user != null) {
-
-        HomeScreen(
-            BubbleViewModel(),
-            onLogout = {
-                controller.logout()
-            }
-        )
-
-    } else {
-
-        AuthScreen(controller)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.example.bubbleus.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +23,9 @@ import com.example.bubbleus.ui.viewmodel.BubbleViewModel
 
 @Composable
 fun HomeScreen(
-    viewModel: BubbleViewModel, onLogout: () -> Unit
+    viewModel: BubbleViewModel,
+    onLogout: () -> Unit,
+    onBubbleClick: (String) -> Unit
 ) {
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,8 +57,15 @@ fun HomeScreen(
             ) {
 
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .clickable{
+                            onBubbleClick(bubble.id)
+                        }
                 ) {
+                    Text(
+                        text = "Bubble " + bubble.id
+                    )
 
                     Text(
                         text = bubble.name,
