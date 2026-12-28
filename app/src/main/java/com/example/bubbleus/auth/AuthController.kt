@@ -6,15 +6,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 import com.example.bubbleus.data.model.Interest
+import com.example.bubbleus.data.repository.BubbleRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.tasks.await
 
 class AuthController {
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
+
+    private val bubbleRepository = BubbleRepository()
 
     var currentUser by mutableStateOf(auth.currentUser)
         private set
@@ -230,10 +234,35 @@ class AuthController {
         }
     }
 
-    fun logout() {
-        auth.signOut()
-        errorMessage = null
-        successMessage = null
+    suspend fun logout() {
+
+        try {
+            val user = auth.currentUser
+                ?: return
+
+            val userSnapshot = FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(user.uid)
+                .get()
+                .await()
+
+            val bubbleId = userSnapshot.getString("currentBubbleId")
+
+            // Leave bubble if the user belongs to one.
+            if (bubbleId != null) {
+                bubbleRepository.leaveBubble(bubbleId)
+            }
+
+            // Sign out only after successfully leaving.
+            auth.signOut()
+
+            errorMessage = null
+            successMessage = null
+
+        } catch (e: Exception) {
+
+            errorMessage = e.message ?: "Failed to logout"
+        }
     }
 
     fun clearMessages() {
