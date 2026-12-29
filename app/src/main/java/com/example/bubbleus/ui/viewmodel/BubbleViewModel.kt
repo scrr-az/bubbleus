@@ -5,6 +5,7 @@ import com.example.bubbleus.data.model.Bubble
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bubbleus.data.repository.BubbleRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -27,14 +28,28 @@ class BubbleViewModel(
     private val _uiState = MutableStateFlow(BubbleUiState())
     val uiState = _uiState.asStateFlow()
 
-    init {
+    private var bubblesJob: Job? = null
+    private var currentBubbleJob: Job? = null
+
+    fun startObserving() {
+        bubblesJob?.cancel()
+        currentBubbleJob?.cancel()
+
         observeBubbles()
         observeCurrentBubble()
     }
 
+    fun stopObserving() {
+        bubblesJob?.cancel()
+        currentBubbleJob?.cancel()
+
+        bubblesJob = null
+        currentBubbleJob = null
+    }
+
     private fun observeBubbles() {
 
-        viewModelScope.launch {
+         bubblesJob = viewModelScope.launch {
 
             repository.observeBubbles()
                 .catch { error ->
@@ -120,7 +135,7 @@ class BubbleViewModel(
 
     private fun observeCurrentBubble() {
 
-        viewModelScope.launch {
+        currentBubbleJob = viewModelScope.launch {
 
             repository.observeCurrentBubbleId()
                 .catch { error ->

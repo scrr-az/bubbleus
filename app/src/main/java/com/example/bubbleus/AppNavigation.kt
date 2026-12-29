@@ -2,6 +2,7 @@ package com.example.bubbleus
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.compose.NavHost
@@ -17,9 +18,6 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavigation() {
-    val bubbleViewModel = remember {
-        BubbleViewModel()
-    }
 
     val controller = remember {
         AuthController()
@@ -31,8 +29,23 @@ fun AppNavigation() {
         }
     }
 
+    val bubbleViewModel = remember {
+        BubbleViewModel()
+    }
+
     val navController = rememberNavController()
     val user = controller.currentUser
+
+    // after failure (because user is not logged in, thus it fails trying to get the user id),
+    // reload the observers when the user logs in
+    LaunchedEffect(user?.uid) {
+
+        if (user != null) {
+            bubbleViewModel.startObserving()
+        } else {
+            bubbleViewModel.stopObserving()
+        }
+    }
 
     NavHost(
         navController = navController,
