@@ -1,5 +1,7 @@
 package com.example.bubbleus
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -9,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.bubbleus.auth.AuthController
+import com.example.bubbleus.data.repository.ProfileRepository
 import com.example.bubbleus.ui.screen.AuthScreen
 import com.example.bubbleus.ui.screen.BubbleScreen
 import com.example.bubbleus.ui.screen.HomeScreen
@@ -16,6 +19,7 @@ import com.example.bubbleus.ui.screen.ProfileScreen
 import com.example.bubbleus.ui.viewmodel.BubbleViewModel
 import kotlinx.coroutines.launch
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavigation() {
 
@@ -46,6 +50,8 @@ fun AppNavigation() {
             bubbleViewModel.stopObserving()
         }
     }
+
+    val profileRepository = ProfileRepository()
 
     NavHost(
         navController = navController,
@@ -89,7 +95,9 @@ fun AppNavigation() {
 
         composable("profile") {
             ProfileScreen(
-                onBackClick = { navController.navigate("home") }
+                authController = controller,
+                profileRepository = profileRepository,
+                onBackClick = { navController.navigate("home")}
             )
         }
     }
