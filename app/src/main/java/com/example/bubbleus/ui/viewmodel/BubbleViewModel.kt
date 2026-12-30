@@ -4,6 +4,7 @@ import com.example.bubbleus.data.model.Bubble
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bubbleus.data.model.User
 import com.example.bubbleus.data.repository.BubbleRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,8 @@ data class BubbleUiState(
     val currentBubbleId: String? = null,
     val isLoading: Boolean = true,
     val isActionInProgress: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val membersofBubble: List<User> = emptyList()
 )
 
 
@@ -30,6 +32,8 @@ class BubbleViewModel(
 
     private var bubblesJob: Job? = null
     private var currentBubbleJob: Job? = null
+
+    private var membersJob: Job? = null
 
     fun startObserving() {
         bubblesJob?.cancel()
@@ -67,6 +71,25 @@ class BubbleViewModel(
                             bubbles = bubbles,
                             isLoading = false
                         )
+                    }
+                }
+        }
+    }
+
+    private fun observeCurrentBubble() {
+
+        currentBubbleJob = viewModelScope.launch {
+
+            repository.observeCurrentBubbleId()
+                .catch { error ->
+                    _uiState.update {
+                        it.copy(error = error.message)
+                    }
+                }
+                .collect { bubbleId ->
+
+                    _uiState.update {
+                        it.copy(currentBubbleId = bubbleId)
                     }
                 }
         }
@@ -133,22 +156,30 @@ class BubbleViewModel(
         }
     }
 
-    private fun observeCurrentBubble() {
+    fun observeMembers(bubbleId: String) {
+        membersJob?.cancel()
 
-        currentBubbleJob = viewModelScope.launch {
+        membersJob = viewModelScope.launch {
 
-            repository.observeCurrentBubbleId()
+            repository.observeMembersofBubble(bubbleId)
                 .catch { error ->
                     _uiState.update {
                         it.copy(error = error.message)
                     }
                 }
-                .collect { bubbleId ->
+                .collect { membersofBubble ->
 
                     _uiState.update {
-                        it.copy(currentBubbleId = bubbleId)
+                        it.copy(membersofBubble = membersofBubble)
                     }
                 }
         }
+    }
+
+    fun stopObservingMembers() {
+        membersJob?.cancel()
+        membersJob = null
+
+        _uiState.update { it.copy(membersofBubble = emptyList()) }
     }
 }

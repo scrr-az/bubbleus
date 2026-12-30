@@ -9,7 +9,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.bubbleus.auth.AuthController
-import com.example.bubbleus.data.repository.BubbleRepository
 import com.example.bubbleus.ui.screen.AuthScreen
 import com.example.bubbleus.ui.screen.BubbleScreen
 import com.example.bubbleus.ui.screen.HomeScreen
@@ -85,7 +84,7 @@ fun AppNavigation() {
                 ?.getString("bubbleId")
 
             if (bubbleId != null) {
-                BubbleScreen(bubbleId = bubbleId)
+                BubbleScreen(bubbleId = bubbleId, navController, bubbleViewModel)
             }
         }
     }

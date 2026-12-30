@@ -1,6 +1,8 @@
 package com.example.bubbleus.data.repository
 
 import com.example.bubbleus.data.model.Bubble
+import com.example.bubbleus.data.model.Interest
+import com.example.bubbleus.data.model.User
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -8,6 +10,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 class BubbleRepository(
@@ -24,19 +27,61 @@ class BubbleRepository(
             ?: throw Exception("User is not authenticated")
     }
 
-    suspend fun getBubbles(): List<Bubble> {
+    fun observeMembersofBubble(bubbleId: String): Flow<List<User>> = callbackFlow {
 
-        val snapshot = bubblesRef.get().await()
+        val registration: ListenerRegistration =
+            usersRef
+                .whereEqualTo("currentBubbleId", bubbleId)
+                .addSnapshotListener { snapshot, error ->
 
-        return snapshot.documents.map { doc ->
+                    if (error != null) {
+                        close(error)
+                        return@addSnapshotListener
+                    }
 
-            Bubble(
-                id = doc.id,
-                name = doc.getString("name") ?: "Be the first one to join this bubble!",
-                activeAt = doc.getTimestamp("activeAt"),
-                members = doc.get("members") as? List<String>
-                    ?: emptyList()
-            )
+                    launch {
+                        val memberSnapshots = snapshot?.documents ?: emptyList()
+
+                        // Retrieve all interest IDs from the members.
+                        val allInterestIds = memberSnapshots
+                            .flatMap { doc ->
+                                doc.get("interestIds") as? List<String>
+                                    ?: emptyList()
+                            }
+                            .distinct()
+
+                        // Retrieve interest names.
+                        val interestNames = allInterestIds.associateWith { id ->
+                            interestsRef.document(id)
+                                .get()
+                                .await()
+                                .getString("name") ?: "Unknown"
+                        }
+
+                        // Build users with interest names.
+                        val users = memberSnapshots.map { doc ->
+
+                            val interestIds = doc.get("interestIds") as? List<String>
+                                ?: emptyList()
+
+                            User(
+                                id = doc.id,
+                                name = doc.getString("name") ?: "",
+                                interests = interestIds.mapNotNull { id ->
+                                    Interest(id= id, name = interestNames[id] ?: "")
+                                },
+                                currentBubbleId = doc.getString("currentBubbleId"),
+                                occupation = doc.getString("occupation") ?: "",
+                                company = doc.getString("company") ?: ""
+                            )
+                        }
+
+                        trySend(users)
+                    }
+                }
+
+        awaitClose {
+            registration.remove()
         }
     }
 
