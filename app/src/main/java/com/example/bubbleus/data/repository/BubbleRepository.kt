@@ -5,6 +5,7 @@ import com.example.bubbleus.data.model.Interest
 import com.example.bubbleus.data.model.User
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.channels.awaitClose
@@ -21,6 +22,7 @@ class BubbleRepository(
     private val usersRef = db.collection("users")
     private val bubblesRef = db.collection("bubbles")
     private val interestsRef = db.collection("interests")
+    private val bubbleMembershipsRef = db.collection("bubbleMemberships")
 
     private fun currentUserId(): String {
         return auth.currentUser?.uid
@@ -204,6 +206,7 @@ class BubbleRepository(
 
         val userRef = usersRef.document(userId)
         val bubbleRef = bubblesRef.document(bubbleId)
+        val membershipRef = bubbleMembershipsRef.document()
 
         db.runTransaction { transaction ->
 
@@ -265,12 +268,24 @@ class BubbleRepository(
                 )
             )
 
+            // Add membership entry.
+            transaction.set(
+                membershipRef,
+                mapOf(
+                    "bubbleId" to bubbleId,
+                    "userId" to userId,
+                    "joinedAt" to Timestamp.now(),
+                    "leftAt" to null
+                )
+            )
+
             // Update user.
             transaction.update(
                 userRef,
                 mapOf(
                     "currentBubbleId" to bubbleId,
-                    "updatedAt" to Timestamp.now()
+                    "updatedAt" to Timestamp.now(),
+                    "currentMembershipId" to membershipRef.id
                 )
             )
 
@@ -290,6 +305,15 @@ class BubbleRepository(
 
             val userSnapshot = transaction.get(userRef)
             val bubbleSnapshot = transaction.get(bubbleRef)
+
+            val membershipId =
+                userSnapshot.getString("currentMembershipId")
+                    ?: throw Exception("Active membership not found")
+
+            val membershipRef =
+                bubbleMembershipsRef.document(membershipId)
+
+            val membershipSnapshot = transaction.get(membershipRef)
 
             if (!userSnapshot.exists() || !bubbleSnapshot.exists()) {
                 throw Exception("User or bubble does not exist")
@@ -340,8 +364,16 @@ class BubbleRepository(
                 userRef,
                 mapOf(
                     "currentBubbleId" to null,
-                    "updatedAt" to Timestamp.now()
+                    "updatedAt" to Timestamp.now(),
+                    "currentMembershipId" to null
                 )
+            )
+
+            // Add leftAt timestamp to membership,
+            transaction.update(
+                membershipRef,
+                "leftAt",
+                Timestamp.now()
             )
 
             null

@@ -181,7 +181,8 @@ class AuthController {
                 "interestIds" to selectedInterests,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp(),
-                "currentBubbleId" to null
+                "currentBubbleId" to null,
+                "currentMembershipId" to null
             )
 
             db.collection("users")
