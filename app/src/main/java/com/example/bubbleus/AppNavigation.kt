@@ -12,6 +12,7 @@ import com.example.bubbleus.auth.AuthController
 import com.example.bubbleus.ui.screen.AuthScreen
 import com.example.bubbleus.ui.screen.BubbleScreen
 import com.example.bubbleus.ui.screen.HomeScreen
+import com.example.bubbleus.ui.screen.ProfileScreen
 import com.example.bubbleus.ui.viewmodel.BubbleViewModel
 import kotlinx.coroutines.launch
 
@@ -72,9 +73,7 @@ fun AppNavigation() {
                         }
                     }
                 },
-                onBubbleClick = { bubbleId ->
-                    navController.navigate("bubble/$bubbleId")
-                }
+                navController
             )
         }
 
@@ -86,6 +85,12 @@ fun AppNavigation() {
             if (bubbleId != null) {
                 BubbleScreen(bubbleId = bubbleId, navController, bubbleViewModel)
             }
+        }
+
+        composable("profile") {
+            ProfileScreen(
+                onBackClick = { navController.navigate("home") }
+            )
         }
     }
 }

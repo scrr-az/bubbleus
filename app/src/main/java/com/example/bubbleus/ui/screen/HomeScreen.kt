@@ -19,13 +19,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.navigation.NavController
+import com.example.bubbleus.ui.component.Header
 import com.example.bubbleus.ui.viewmodel.BubbleViewModel
 
 @Composable
 fun HomeScreen(
     viewModel: BubbleViewModel,
     onLogout: () -> Unit,
-    onBubbleClick: (String) -> Unit
+    navController: NavController
 ) {
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -36,6 +38,14 @@ fun HomeScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+
+        item{
+            Header(
+                hasBackButton = false, onBackClick = {},
+                hasProfileButton = true,
+                onProfileClick = {navController.navigate("profile")}
+            )
+        }
 
         item {
             Text(
@@ -60,7 +70,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .padding(16.dp)
                         .clickable{
-                            onBubbleClick(bubble.id)
+                            navController.navigate("bubble/${bubble.id}")
                         }
                 ) {
                     Text(

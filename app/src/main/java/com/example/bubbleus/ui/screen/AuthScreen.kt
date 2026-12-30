@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.bubbleus.auth.AuthController
+import com.example.bubbleus.ui.component.Header
 
 import com.example.bubbleus.ui.component.InterestOption
 
@@ -57,6 +58,8 @@ fun AuthScreen(controller: AuthController) {
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
+        Header(hasBackButton = false, onBackClick = {}, hasProfileButton = false, onProfileClick = {})
 
         Spacer(modifier = Modifier.height(32.dp))
 
