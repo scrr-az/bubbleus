@@ -6,5 +6,6 @@ data class User(
     val interests: List<Interest> = emptyList(),
     val currentBubbleId: String? = null,
     val occupation: String = "",
-    val company: String = ""
+    val company: String = "",
+    val linkedinLink: String? = null
 )

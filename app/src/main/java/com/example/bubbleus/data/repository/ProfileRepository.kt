@@ -3,10 +3,17 @@ package com.example.bubbleus.data.repository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.bubbleus.data.model.BubbleHistoryItem
 import com.example.bubbleus.data.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.example.bubbleus.data.model.BubbleMembership
+import com.example.bubbleus.data.model.Interest
+import com.example.bubbleus.data.model.User
+import com.google.firebase.Timestamp
+import kotlinx.coroutines.tasks.await
+
 
 class ProfileRepository{
 
@@ -144,5 +151,130 @@ class ProfileRepository{
                     exception.localizedMessage
                         ?: "Could not update profile."
             }
+    }
+
+    private suspend fun getUsersByIds(
+        userIds: List<String>,
+        db: FirebaseFirestore
+    ): List<User> {
+
+        if (userIds.isEmpty()) return emptyList()
+
+        val userSnapshots = userIds.mapNotNull { id ->
+            db.collection("users").document(id)
+                .get()
+                .await()
+                .takeIf { it.exists() }
+        }
+
+        val allInterestIds = userSnapshots
+            .flatMap { doc ->
+                doc.get("interestIds") as? List<String>
+                    ?: emptyList()
+            }
+            .distinct()
+
+        val interestNames = allInterestIds.associateWith { id ->
+
+            db.collection("interests").document(id)
+                .get()
+                .await()
+                .getString("name") ?: "Unknown"
+        }
+
+        return userSnapshots.map { doc ->
+
+            val interestIds = doc.get("interestIds")
+                    as? List<String> ?: emptyList()
+
+            User(
+                id = doc.id,
+                name = doc.getString("name") ?: "",
+                interests = interestIds.map { id ->
+                    Interest(
+                        id = id,
+                        name = interestNames[id] ?: "Unknown"
+                    )
+                },
+                currentBubbleId = doc.getString("currentBubbleId"),
+                occupation = doc.getString("occupation") ?: "",
+                company = doc.getString("company") ?: ""
+            )
+        }
+    }
+
+    suspend fun loadBubbleHistory(): List<BubbleHistoryItem> {
+
+        val uid = auth.currentUser?.uid
+            ?: return emptyList()
+
+        // Retrieve user's memberships.
+        val snapshot = db.collection("bubbleMemberships")
+            .whereEqualTo("userId", uid)
+            .get()
+            .await()
+
+        val myMemberships = snapshot.documents.mapNotNull {
+            it.toObject(BubbleMembership::class.java)
+                ?.copy(id = it.id)
+        }
+
+        // Process each participation session.
+        return myMemberships.mapNotNull { myMembership ->
+
+            val myStart = myMembership.joinedAt
+                ?: return@mapNotNull null
+
+            val myEnd = myMembership.leftAt
+                ?: Timestamp.now()
+
+            // Retrieve everyone who participated in this bubble.
+            val bubbleSnapshot = db.collection("bubbleMemberships")
+                .whereEqualTo("bubbleId", myMembership.bubbleId)
+                .get()
+                .await()
+
+            // Identify overlapping users.
+            val overlappingUserIds =
+                bubbleSnapshot.documents.mapNotNull { document ->
+
+                    val membership = document.toObject(
+                        BubbleMembership::class.java
+                    ) ?: return@mapNotNull null
+
+                    if (membership.userId == uid) {
+                        return@mapNotNull null
+                    }
+
+                    val otherStart = membership.joinedAt
+                        ?: return@mapNotNull null
+
+                    val otherEnd = membership.leftAt
+                        ?: Timestamp.now()
+
+                    val overlaps =
+                        otherStart < myEnd &&
+                                otherEnd > myStart
+
+                    if (overlaps) {
+                        membership.userId
+                    } else {
+                        null
+                    }
+
+                }.distinct()
+
+            // Retrieve actual User objects.
+            val overlappingUsers = getUsersByIds(
+                overlappingUserIds, db
+            )
+
+            BubbleHistoryItem(
+                bubbleId = myMembership.bubbleId,
+                joinedAt = myStart,
+                leftAt = myMembership.leftAt,
+                members = overlappingUsers
+            )
+        }
     }
 }

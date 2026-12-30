@@ -1,5 +1,7 @@
 package com.example.bubbleus.ui.screen
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,9 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bubbleus.auth.AuthController
+import com.example.bubbleus.data.model.BubbleHistoryItem
 import com.example.bubbleus.data.repository.ProfileRepository
 import com.example.bubbleus.ui.component.Header
 import com.example.bubbleus.ui.component.InterestOption
+import com.google.firebase.Timestamp
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
 fun ProfileScreen(
@@ -71,6 +78,28 @@ fun ProfileScreen(
                 profile.interestIds.toSet()
 
             profileLoaded = true
+        }
+    }
+
+
+    var bubbleHistory by remember {
+        mutableStateOf<List<BubbleHistoryItem>>(emptyList())
+    }
+
+    var isLoadingHistory by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(Unit) {
+
+        isLoadingHistory = true
+
+        try {
+            bubbleHistory = profileRepository.loadBubbleHistory()
+        } catch (e: Exception) {
+            // Handle error.
+        } finally {
+            isLoadingHistory = false
         }
     }
 
@@ -291,7 +320,108 @@ fun ProfileScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(30.dp))
+
+        Text(
+            text = "History",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        when {
+
+            isLoadingHistory -> {
+
+                CircularProgressIndicator()
+
+                Text("Loading history...")
+            }
+
+            bubbleHistory.isEmpty() -> {
+
+                Text("No history yet. Join some bubbles!")
+            }
+
+            bubbleHistory.all { history -> history.members.isEmpty() } -> {
+                Text("No history yet. Join some bubbles with other people!")
+            }
+
+            else -> {
+                bubbleHistory.sortedByDescending { it.joinedAt?.toDate()?.time }.forEach { history ->
+
+                    if (history.members.isNotEmpty())
+
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "Bubble ${history.bubbleId}",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+
+                            Text(
+                                text = "From " +
+                                        "${formatTime(history.joinedAt)} to " +
+                                        formatTime(history.leftAt)
+                            )
+
+                            history.members.forEach { member ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+
+                                    Column(
+                                        modifier = Modifier
+                                            .padding(16.dp)
+                                    ) {
+
+                                        Text(
+                                            text = member.name,
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+
+                                        Spacer(
+                                            modifier = Modifier.height(8.dp)
+                                        )
+
+                                        Text(
+                                            text = "${member.occupation} at ${member.company}"
+                                        )
+
+                                        Spacer(
+                                            modifier = Modifier.height(12.dp)
+                                        )
+
+                                        member.interests.forEach { interest ->
+
+                                            InterestOption(
+                                                interest = interest,
+                                                selected = false,
+                                                onClick = {}
+                                            )
+                                        }
+
+                                    }
+                                }
+                            }
+
+                        }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
     }
+}
+
+fun formatTime(timestamp: Timestamp?): String {
+
+    if (timestamp == null) return "now"
+
+    val formatter = SimpleDateFormat(
+        "HH:mm",
+        Locale.getDefault()
+    )
+
+    return formatter.format(timestamp.toDate())
 }
